@@ -1,5 +1,5 @@
 
-import { json, readCatalog, writeCatalog, validAdminSession } from "../lib/shared.mjs";
+import { json, readCatalog, writeCatalog, validAdminSession } from "../lib/shared.mjs";";
 
 function cleanProduct(input) {
   const allowedGames = ["Free Fire", "Mobile Legends"];
