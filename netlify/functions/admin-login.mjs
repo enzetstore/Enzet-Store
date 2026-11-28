@@ -1,25 +1,51 @@
-import { json } from "../lib/shared.mjs";
 
-export default async (req) => {
-  if (req.method !== "POST") {
-    return json({ error: "Method not allowed" }, { status: 405 });
+import {
+  json,
+  createSessionCookie
+} from "../lib/shared.mjs";
+
+export default async function handler(request) {
+  if (request.method !== "POST") {
+    return json(
+      { error: "Method not allowed" },
+      405,
+      { Allow: "POST" }
+    );
   }
 
-  const { username, password } = await req.json();
+  let body;
 
-  const validUsername = process.env.ENZET_ADMIN_USERNAME || "admin";
-  const validPassword = process.env.ENZET_ADMIN_PASSWORD;
+  try {
+    body = await request.json();
+  } catch {
+    return json(
+      { error: "Data login tidak valid." },
+      400
+    );
+  }
 
-  if (!validPassword || username !== validUsername || password !== validPassword) {
-    return json({ error: "Username atau password salah" }, { status: 401 });
+  const validUsername =
+    process.env.ENZET_ADMIN_USERNAME || "admin";
+
+  const validPassword =
+    process.env.ENZET_ADMIN_PASSWORD;
+
+  if (
+    !validPassword ||
+    body.username !== validUsername ||
+    body.password !== validPassword
+  ) {
+    return json(
+      { error: "Username atau password salah." },
+      401
+    );
   }
 
   return json(
     { success: true },
+    200,
     {
-      headers: {
-        "Set-Cookie": `enzet_admin=${validPassword}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=86400`
-      }
+      "Set-Cookie": createSessionCookie()
     }
   );
-};
+}
