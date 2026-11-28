@@ -1,13 +1,4 @@
 
-/*
-  ENZET STORE
-  Fitur:
-  - Menampilkan stock READY STOCK sebelum SOLD
-  - Harga normal dan harga diskon
-  - Persentase diskon otomatis
-  - Login admin, upload foto, edit, hapus, dan zoom foto
-*/
-
 const WHATSAPP_NUMBER = "62882019680608";
 
 const $ = (id) => document.getElementById(id);
@@ -103,7 +94,6 @@ function safeText(value) {
   }[ch]));
 }
 
-/* Harga diskon yang valid */
 function getSalePrice(product) {
   const regular = Number(product.price);
   const sale = Number(product.salePrice);
@@ -120,10 +110,9 @@ function getSalePrice(product) {
 }
 
 function getEffectivePrice(product) {
-  return getSalePrice(product) ?? Number(product.price) || 0;
+  return getSalePrice(product) ?? (Number(product.price) || 0);
 }
 
-/* Tampilan harga pada kartu dan detail */
 function priceMarkup(product) {
   const regular = Number(product.price) || 0;
   const sale = getSalePrice(product);
@@ -159,6 +148,13 @@ function productImages(product) {
   }
 
   return list;
+}
+
+function gameEmoji(game) {
+  return {
+    "Free Fire": "🔥",
+    "Mobile Legends": "⚔️"
+  }[game] || "🎮";
 }
 
 function productVisual(product) {
@@ -201,7 +197,6 @@ function renderDetailGallery(product) {
           class="zoom-trigger detail-photo-thumb"
           data-zoom-src="${safeText(src)}"
           data-zoom-alt="${safeText(product.name)} - Foto ${i + 1}"
-          aria-label="Perbesar foto ${i + 1}"
         >
           <img src="${safeText(src)}" alt="${safeText(product.name)} foto ${i + 1}">
           ${product.sold ? '<b class="thumb-sold">SOLD</b>' : ""}
@@ -212,14 +207,6 @@ function renderDetailGallery(product) {
   `;
 }
 
-function gameEmoji(game) {
-  return {
-    "Free Fire": "🔥",
-    "Mobile Legends": "⚔️"
-  }[game] || "🎮";
-}
-
-/* READY STOCK selalu berada di atas SOLD */
 function renderProducts() {
   const filtered = products
     .filter(p =>
@@ -229,7 +216,9 @@ function renderProducts() {
         .includes(searchTerm)
     )
     .slice()
-    .sort((a, b) => Number(Boolean(a.sold)) - Number(Boolean(b.sold)));
+    .sort((a, b) =>
+      Number(Boolean(a.sold)) - Number(Boolean(b.sold))
+    );
 
   $("productGrid").innerHTML = filtered.map(p => `
     <article class="product-card ${p.sold ? "is-sold" : ""}">
@@ -249,16 +238,12 @@ function renderProducts() {
         <div class="product-bottom">
           ${priceMarkup(p)}
           <button class="detail-btn" data-detail="${safeText(p.id)}">
-            ${p.sold ? "Lihat Detail" : "Lihat Detail →"}
+            Lihat Detail →
           </button>
         </div>
       </div>
     </article>
   `).join("");
-
-  if ($("stockCount")) {
-    $("stockCount").textContent = `${filtered.length} akun tersedia`;
-  }
 
   $("emptyState").classList.toggle("hidden", filtered.length !== 0);
 }
@@ -279,7 +264,8 @@ function closeModal(id) {
   }
 }
 
-/* Zoom foto */
+/* ZOOM FOTO */
+
 let currentZoom = 1;
 
 function setZoom(value) {
@@ -290,8 +276,8 @@ function setZoom(value) {
 function openImageZoom(src, alt) {
   $("lightboxImage").src = src;
   $("lightboxImage").alt = alt || "Foto stock akun";
-
   setZoom(1);
+
   $("imageLightbox").classList.remove("hidden");
   document.body.style.overflow = "hidden";
 }
@@ -318,7 +304,8 @@ $("lightboxImage").addEventListener("wheel", e => {
   setZoom(currentZoom + (e.deltaY < 0 ? 0.15 : -0.15));
 }, { passive: false });
 
-/* Detail akun */
+/* DETAIL AKUN */
+
 function showDetail(id) {
   const p = products.find(item => item.id === id);
   if (!p) return;
@@ -343,20 +330,18 @@ function showDetail(id) {
     ${p.sold
       ? `
         <div class="sold-notice">STOCK SUDAH TERJUAL</div>
-        <p class="muted">
-          Akun ini sudah berstatus SOLD dan tidak tersedia untuk dipesan.
-        </p>
+        <p class="muted">Akun ini sudah berstatus SOLD.</p>
       `
       : `
         <p class="muted">
-          Konfirmasi ketersediaan, detail akun, dan ketentuan transaksi
-          kepada admin sebelum melakukan pembayaran.
+          Konfirmasi ketersediaan dan detail akun kepada admin
+          sebelum melakukan pembayaran.
         </p>
 
         <a
           class="primary-btn full-btn"
           href="${waLink(
-            `Halo Admin Enzet Store, saya tertarik dengan ${p.name} (${p.game}) seharga ${formatRupiah(finalPrice)}${sale !== null ? ` (harga normal ${formatRupiah(p.price)})` : ""}. Apakah masih tersedia? Mohon info detail akun.`
+            `Halo Admin Enzet Store, saya tertarik dengan ${p.name} (${p.game}) seharga ${formatRupiah(finalPrice)}${sale !== null ? ` (harga normal ${formatRupiah(p.price)})` : ""}. Apakah masih tersedia?`
           )}"
           target="_blank"
           rel="noopener"
@@ -370,7 +355,8 @@ function showDetail(id) {
   openModal("detailModal");
 }
 
-/* Daftar stock pada dashboard admin */
+/* ADMIN LIST */
+
 function renderAdminList() {
   $("adminStockCount").textContent = `${products.length} akun`;
 
@@ -412,25 +398,18 @@ function renderAdminList() {
         </div>
       </div>
     `).join("")
-    : `
-      <div class="empty-admin">
-        Belum ada stock. Tambahkan akun melalui formulir di atas.
-      </div>
-    `;
+    : `<div class="empty-admin">Belum ada stock.</div>`;
 }
 
-/* Preview foto admin */
+/* FORM ADMIN */
+
 function renderImagePreview() {
   const holder = $("imagePreview");
 
   holder.innerHTML = selectedImageData.map((src, i) => `
     <div class="admin-preview-item">
       <img src="${src}" alt="Foto akun ${i + 1}">
-      <button
-        type="button"
-        data-remove-photo="${i}"
-        aria-label="Hapus foto ${i + 1}"
-      >×</button>
+      <button type="button" data-remove-photo="${i}">×</button>
       <small>Foto ${i + 1}</small>
     </div>
   `).join("");
@@ -449,7 +428,6 @@ function resetProductForm() {
   $("cancelEdit").classList.add("hidden");
 }
 
-/* Edit akun */
 function editProduct(id) {
   const p = products.find(x => x.id === id);
   if (!p) return;
@@ -463,7 +441,6 @@ function editProduct(id) {
   $("pDescription").value = p.description || "";
 
   selectedImageData = productImages(p).slice();
-
   renderImagePreview();
 
   $("saveProductBtn").textContent = "Simpan Perubahan";
@@ -475,7 +452,8 @@ function editProduct(id) {
   });
 }
 
-/* Kompres foto */
+/* KOMPRES FOTO */
+
 function compressImage(file) {
   return new Promise((resolve, reject) => {
     if (!file || !file.type.startsWith("image/")) {
@@ -553,28 +531,29 @@ $("imagePreview").addEventListener("click", e => {
   renderImagePreview();
 });
 
-/* Informasi halaman */
+/* INFORMASI WEBSITE */
+
 $("year").textContent = new Date().getFullYear();
 
 $("contactAdmin").href = waLink(
   "Halo Admin Enzet Store, saya ingin bertanya tentang stock akun."
 );
 
-const trustWhatsApp = $("trustWhatsApp");
-
-if (trustWhatsApp) {
-  trustWhatsApp.href = waLink(
+if ($("trustWhatsApp")) {
+  $("trustWhatsApp").href = waLink(
     "Halo Admin Enzet Store, saya ingin bertanya tentang stock akun."
   );
 }
 
-/* Pencarian */
+/* PENCARIAN */
+
 $("searchInput").addEventListener("input", e => {
   searchTerm = e.target.value.toLowerCase().trim();
   renderProducts();
 });
 
-/* Filter game */
+/* FILTER GAME */
+
 $("gameFilters").addEventListener("click", e => {
   const btn = e.target.closest("[data-game]");
   if (!btn) return;
@@ -588,7 +567,8 @@ $("gameFilters").addEventListener("click", e => {
   renderProducts();
 });
 
-/* Klik produk dan zoom */
+/* KLIK PRODUK */
+
 $("productGrid").addEventListener("click", e => {
   const zoom = e.target.closest("[data-zoom-src]");
 
@@ -611,21 +591,8 @@ $("detailContent").addEventListener("click", e => {
   }
 });
 
-/* Login admin */
-function openAdminPanel() {
-  if (isAdmin) {
-    $("adminLoginView").classList.add("hidden");
-    $("adminDashboard").classList.remove("hidden");
-    renderAdminList();
-  } else {
-    $("adminLoginView").classList.remove("hidden");
-    $("adminDashboard").classList.add("hidden");
-  }
+/* MODAL */
 
-  openModal("adminModal");
-}
-
-/* Dashboard dibuka melalui URL ?admin=1 */
 document.querySelectorAll("[data-close]").forEach(b => {
   b.addEventListener("click", () => closeModal(b.dataset.close));
 });
@@ -648,10 +615,28 @@ document.addEventListener("keydown", e => {
   }
 });
 
+/* BUKA PANEL ADMIN */
+
+function openAdminPanel() {
+  if (isAdmin) {
+    $("adminLoginView").classList.add("hidden");
+    $("adminDashboard").classList.remove("hidden");
+    renderAdminList();
+  } else {
+    $("adminLoginView").classList.remove("hidden");
+    $("adminDashboard").classList.add("hidden");
+  }
+
+  openModal("adminModal");
+}
+
+/* LOGIN */
+
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
 
-  const button = e.submitter || e.target.querySelector('button[type="submit"]');
+  const button = e.submitter ||
+    e.target.querySelector('button[type="submit"]');
 
   button.disabled = true;
   button.textContent = "Memeriksa...";
@@ -683,7 +668,8 @@ $("loginForm").addEventListener("submit", async e => {
   }
 });
 
-/* Logout */
+/* LOGOUT */
+
 $("logoutBtn").addEventListener("click", async () => {
   try {
     await api("/api/admin-login", {
@@ -691,7 +677,9 @@ $("logoutBtn").addEventListener("click", async () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ logout: true })
     });
-  } catch {}
+  } catch (err) {
+    console.error(err);
+  }
 
   isAdmin = false;
   $("adminPassword").value = "";
@@ -700,7 +688,8 @@ $("logoutBtn").addEventListener("click", async () => {
   $("adminDashboard").classList.add("hidden");
 });
 
-/* Simpan akun baru atau perubahan */
+/* SIMPAN STOCK */
+
 $("productForm").addEventListener("submit", async e => {
   e.preventDefault();
 
@@ -708,7 +697,10 @@ $("productForm").addEventListener("submit", async e => {
 
   const regularPrice = Number($("pPrice").value);
   const salePriceInput = $("pSalePrice").value.trim();
-  const salePrice = salePriceInput === "" ? null : Number(salePriceInput);
+
+  const salePrice = salePriceInput === ""
+    ? null
+    : Number(salePriceInput);
 
   if (!Number.isFinite(regularPrice) || regularPrice <= 0) {
     alert("Harga normal harus lebih dari 0.");
@@ -717,7 +709,9 @@ $("productForm").addEventListener("submit", async e => {
 
   if (
     salePrice !== null &&
-    (!Number.isFinite(salePrice) || salePrice <= 0 || salePrice >= regularPrice)
+    (!Number.isFinite(salePrice) ||
+      salePrice <= 0 ||
+      salePrice >= regularPrice)
   ) {
     alert("Harga diskon harus lebih dari 0 dan lebih rendah dari harga normal.");
     return;
@@ -764,7 +758,8 @@ $("productForm").addEventListener("submit", async e => {
 
 $("cancelEdit").addEventListener("click", resetProductForm);
 
-/* Edit, tandai SOLD, aktifkan kembali, dan hapus */
+/* EDIT, SOLD, HAPUS */
+
 $("adminProductList").addEventListener("click", async e => {
   const edit = e.target.closest("[data-edit]");
   const del = e.target.closest("[data-delete]");
@@ -814,7 +809,8 @@ $("adminProductList").addEventListener("click", async e => {
   }
 });
 
-/* Jalankan website */
+/* MULAI WEBSITE */
+
 async function startStore() {
   try {
     await refreshProducts();
@@ -827,7 +823,7 @@ async function startStore() {
   }
 
   if (new URLSearchParams(window.location.search).get("admin") === "1") {
-    openModal("adminModal");
+    openAdminPanel();
 
     try {
       const session = await api("/api/admin-login");
