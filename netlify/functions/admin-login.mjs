@@ -1,15 +1,24 @@
 
 import {
   json,
-  createSessionCookie
+  createSessionCookie,
+  clearSessionCookie,
+  validAdminSession
 } from "../lib/shared.mjs";
 
 export default async function handler(request) {
+  // Memeriksa status login admin
+  if (request.method === "GET") {
+    return json({
+      authenticated: validAdminSession(request)
+    });
+  }
+
   if (request.method !== "POST") {
     return json(
       { error: "Method not allowed" },
       405,
-      { Allow: "POST" }
+      { Allow: "GET, POST" }
     );
   }
 
@@ -24,6 +33,16 @@ export default async function handler(request) {
     );
   }
 
+  // Logout admin
+  if (body.logout === true) {
+    return json(
+      { success: true },
+      200,
+      { "Set-Cookie": clearSessionCookie() }
+    );
+  }
+
+  // Login admin
   const validUsername =
     process.env.ENZET_ADMIN_USERNAME || "admin";
 
@@ -44,8 +63,6 @@ export default async function handler(request) {
   return json(
     { success: true },
     200,
-    {
-      "Set-Cookie": createSessionCookie()
-    }
+    { "Set-Cookie": createSessionCookie() }
   );
 }
